@@ -1,16 +1,16 @@
-# 警察抓小偷打字游戏
+# 指尖逃亡 · Fingertip Escape
+
+> 打字不够快？警察就会抓住你。
 
 通过打字帮助小偷逃脱警察追捕的英文打字练习游戏。支持难度选择、自定义文本、真实打字模式，以及可下载的错误分析报告。
 
-## 截图
+<p align="center">
+  <img src="./screenshots/home.png" alt="开始界面：选择文本、打字模式与难度" width="720" />
+</p>
 
-**开始界面** — 选择文本、打字模式与难度
-
-![开始界面](docs/screenshots/home.png)
-
-**游戏进行中** — 赛道进度、实时统计与打字区
-
-![游戏进行中](docs/screenshots/playing.png)
+<p align="center">
+  <img src="./screenshots/playing.png" alt="游戏进行中：赛道进度、实时统计与打字区" width="720" />
+</p>
 
 ## 快速开始
 
