@@ -447,9 +447,19 @@ function App() {
     if (status !== 'playing') return
 
     const scrollIndex = typingMode === 'real' ? confirmedIndex : currentIndex
-    if (scrollIndex > 0) {
-      const el = textRef.current?.children[scrollIndex] as HTMLElement | undefined
-      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    if (scrollIndex <= 0) return
+
+    const container = textRef.current
+    const el = container?.children[scrollIndex] as HTMLElement | undefined
+    if (!container || !el) return
+
+    const containerRect = container.getBoundingClientRect()
+    const elRect = el.getBoundingClientRect()
+    const isAbove = elRect.top < containerRect.top + 4
+    const isBelow = elRect.bottom > containerRect.bottom - 4
+
+    if (isAbove || isBelow) {
+      el.scrollIntoView({ behavior: 'auto', block: 'nearest' })
     }
   }, [confirmedIndex, currentIndex, status, typingMode])
 

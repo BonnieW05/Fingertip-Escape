@@ -701,9 +701,16 @@
 .character {
   position: relative;
   display: inline-block;
-  padding: 2px 1px;
+  width: 1ch;
+  min-width: 1ch;
+  max-width: 1ch;
+  padding: 0;
+  margin: 0;
+  text-align: center;
+  vertical-align: baseline;
   border-radius: 2px;
-  transition: all 0.2s ease;
+  box-sizing: content-box;
+  transition: color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
 }
 
 .character.correct {
