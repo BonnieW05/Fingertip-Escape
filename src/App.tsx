@@ -6,6 +6,7 @@ import {
   FileText,
   Gauge,
   Keyboard,
+  Palette,
   Play,
   RotateCcw,
   Settings,
@@ -32,7 +33,10 @@ import {
   normalizeCustomText,
   validateCustomText,
 } from './utils/text'
+import { loadTheme, saveTheme, THEMES } from './themes'
+import type { ThemeId } from './themes/types'
 import './App.css'
+import './themes/themes.css'
 
 const SPEED_CHECK_INTERVAL = 3000
 const THIEF_START = 25
@@ -92,6 +96,9 @@ function App() {
   const [errorReport, setErrorReport] = useState<ErrorReport | null>(null)
   const [reportMessage, setReportMessage] = useState('')
   const [activePassageTitle, setActivePassageTitle] = useState('')
+  const [theme, setTheme] = useState<ThemeId>(loadTheme)
+
+  const themeConfig = THEMES.find((t) => t.id === theme) ?? THEMES[0]
 
   const errorsRef = useRef<TypingErrorEvent[]>([])
   const backspaceCountRef = useRef(0)
@@ -447,6 +454,10 @@ function App() {
   }, [confirmedIndex, currentIndex, status, typingMode])
 
   useEffect(() => {
+    saveTheme(theme)
+  }, [theme])
+
+  useEffect(() => {
     try {
       localStorage.setItem(CUSTOM_TEXT_STORAGE_KEY, customText)
     } catch {
@@ -483,7 +494,7 @@ function App() {
   const renderClassicText = () =>
     chars.map((item, index) => (
       <span key={`${text}-${index}`} className={`character ${item.status}`}>
-        {item.char === ' ' ? '\u00a0' : item.char}
+        {item.char === ' ' ? ' ' : item.char}
       </span>
     ))
 
@@ -501,7 +512,7 @@ function App() {
 
       return (
         <span key={`${text}-${index}`} className={`character ${status}`}>
-          {displayChar === ' ' ? '\u00a0' : displayChar}
+          {displayChar === ' ' ? ' ' : displayChar}
         </span>
       )
     })
@@ -534,10 +545,38 @@ function App() {
   }
 
   return (
-    <div className="page">
+    <div
+      className="page"
+      data-theme={theme}
+      data-stats-layout={themeConfig.statsLayout}
+      data-show-emoji={themeConfig.showEmoji ? '1' : '0'}
+    >
       <div ref={containerRef} className="game-container" tabIndex={0}>
+        <div className="top-bar">
+          <span className="brand-mini">指尖逃亡</span>
+          <div className="theme-picker">
+            <Palette size={14} />
+            <span className="theme-picker-label">主题</span>
+            {THEMES.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`theme-btn ${theme === item.id ? 'active' : ''}`}
+                title={item.description}
+                onClick={() => setTheme(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <header className="header">
-          <h1>🚔 警察抓小偷打字游戏 🏃‍♂️</h1>
+          <h1>
+            <span className="title-emoji">🚔 </span>
+            指尖逃亡
+            <span className="title-emoji"> 🏃‍♂️</span>
+          </h1>
           <p>{statusMessage}</p>
         </header>
 
@@ -709,94 +748,90 @@ function App() {
         {textError && status === 'idle' && <p className="form-error">{textError}</p>}
 
         {status !== 'idle' && (
-          <div className="current-difficulty">
-            <span className={`difficulty-badge ${difficultyBadgeClass}`}>
-              当前难度：{config.label} · {typingMode === 'real' ? '真实打字模式' : '闯关模式'}
-            </span>
-          </div>
-        )}
+          <div className="play-layout">
+            <div className="current-difficulty">
+              <span className={`difficulty-badge ${difficultyBadgeClass}`}>
+                当前难度：{config.label} · {typingMode === 'real' ? '真实打字模式' : '闯关模式'}
+              </span>
+            </div>
 
-        {status !== 'idle' && (
-          <div className="stats-grid">
-            <div className="stat-card stat-time">
-              <div className="stat-header">
-                <Clock size={20} />
-                <span>时间</span>
+            <div className="stats-grid">
+              <div className="stat-card stat-time">
+                <div className="stat-header">
+                  <Clock size={20} />
+                  <span>时间</span>
+                </div>
+                <div className="stat-value">{timeElapsed}s</div>
               </div>
-              <div className="stat-value">{timeElapsed}s</div>
+              <div className="stat-card stat-wpm">
+                <div className="stat-header">
+                  <Gauge size={20} />
+                  <span>WPM</span>
+                </div>
+                <div className="stat-value">{status === 'finished' ? stats.wpm : 0}</div>
+              </div>
+              <div className="stat-card stat-accuracy">
+                <div className="stat-header">
+                  <Target size={20} />
+                  <span>{accuracyLabel}</span>
+                </div>
+                <div className="stat-value">
+                  {status === 'finished' ? `${stats.accuracy}%` : `${liveAccuracy}%`}
+                </div>
+              </div>
+              <div className="stat-card stat-progress">
+                <div className="stat-header">
+                  <span>📝</span>
+                  <span>进度</span>
+                </div>
+                <div className="stat-value">
+                  {confirmedIndex}/{text.length}
+                </div>
+              </div>
+              <div className="stat-card stat-completion">
+                <div className="stat-header">
+                  <span>📊</span>
+                  <span>完成度</span>
+                </div>
+                <div className="stat-value">{getCompletion()}%</div>
+              </div>
             </div>
-            <div className="stat-card stat-wpm">
-              <div className="stat-header">
-                <Gauge size={20} />
-                <span>WPM</span>
-              </div>
-              <div className="stat-value">{status === 'finished' ? stats.wpm : 0}</div>
-            </div>
-            <div className="stat-card stat-accuracy">
-              <div className="stat-header">
-                <Target size={20} />
-                <span>{accuracyLabel}</span>
-              </div>
-              <div className="stat-value">
-                {status === 'finished' ? `${stats.accuracy}%` : `${liveAccuracy}%`}
-              </div>
-            </div>
-            <div className="stat-card stat-progress">
-              <div className="stat-header">
-                <span>📝</span>
-                <span>进度</span>
-              </div>
-              <div className="stat-value">
-                {confirmedIndex}/{text.length}
-              </div>
-            </div>
-            <div className="stat-card stat-completion">
-              <div className="stat-header">
-                <span>📊</span>
-                <span>完成度</span>
-              </div>
-              <div className="stat-value">{getCompletion()}%</div>
-            </div>
-          </div>
-        )}
 
-        {status !== 'idle' && (
-          <section className="track-section">
-            <div className="track">
-              <div className="track-road" />
-              <div className="track-marker start">🚩 起点</div>
-              <div className="track-marker thief-start" style={{ left: `${THIEF_START}%` }}>
-                🏃‍♂️ 小偷起点
+            <section className="track-section">
+              <div className="track">
+                <div className="track-road" />
+                <div className="track-marker start">🚩 起点</div>
+                <div className="track-marker thief-start" style={{ left: `${THIEF_START}%` }}>
+                  🏃‍♂️ 小偷起点
+                </div>
+                <div
+                  className={`police ${difficulty === 'hell' ? 'police-hell' : ''}`}
+                  style={{ left: `${Math.min(policePosition, FINISH_LINE)}%` }}
+                />
+                <div
+                  className="thief"
+                  style={{ left: `${Math.min(thiefPosition, FINISH_LINE)}%` }}
+                />
+                <div className="finish-line" style={{ left: `${FINISH_LINE}%` }} />
+                <div className="track-marker finish" style={{ left: `${FINISH_LINE + 1}%` }}>
+                  🏁 终点
+                </div>
               </div>
-              <div
-                className={`police ${difficulty === 'hell' ? 'police-hell' : ''}`}
-                style={{ left: `${Math.min(policePosition, FINISH_LINE)}%` }}
-              />
-              <div
-                className="thief"
-                style={{ left: `${Math.min(thiefPosition, FINISH_LINE)}%` }}
-              />
-              <div className="finish-line" style={{ left: `${FINISH_LINE}%` }} />
-              <div className="track-marker finish" style={{ left: `${FINISH_LINE + 1}%` }}>
-                🏁 终点
-              </div>
-            </div>
-            <p className="track-info">
-              安全距离: {getSafeDistance()}%
-              {getSafeDistance() < 15 && <span className="danger"> ⚠️ 危险！</span>}
-              <span className="track-info-extra">警察速度: {config.policeSpeed}/10</span>
-              {difficulty === 'hell' && <span className="hell-tag"> 🔥 地狱模式</span>}
-            </p>
-            <p className="track-note">
-              注意：必须完成所有文本输入才能到达终点！当前完成度：{getCompletion()}%
-              {typingMode === 'real' && ' · 支持退格键删除错字'}
-            </p>
-          </section>
-        )}
+              <p className="track-info">
+                安全距离: {getSafeDistance()}%
+                {getSafeDistance() < 15 && <span className="danger"> ⚠️ 危险！</span>}
+                <span className="track-info-extra">警察速度: {config.policeSpeed}/10</span>
+                {difficulty === 'hell' && <span className="hell-tag"> 🔥 地狱模式</span>}
+              </p>
+              <p className="track-note">
+                注意：必须完成所有文本输入才能到达终点！当前完成度：{getCompletion()}%
+                {typingMode === 'real' && ' · 支持退格键删除错字'}
+              </p>
+            </section>
 
-        {status !== 'idle' && (
-          <div ref={textRef} className="text-display">
-            {typingMode === 'real' ? renderRealText() : renderClassicText()}
+            <div ref={textRef} className="text-display">
+              {typingMode === 'real' ? renderRealText() : renderClassicText()}
+            </div>
           </div>
         )}
 
